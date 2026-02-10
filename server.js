@@ -28,6 +28,9 @@ const PASSWORD = process.env.PASSWORD || 'admin';
 
 const SESSIONS_DIR = path.join(__dirname, '.terminal-sessions');
 
+// Working directory - same as where you run claude locally
+const WORKING_DIR = process.env.WORKING_DIR || 'E:\\实例';
+
 // Ensure sessions directory exists
 if (!fs.existsSync(SESSIONS_DIR)) {
   fs.mkdirSync(SESSIONS_DIR, { recursive: true });
@@ -140,7 +143,12 @@ function getOrCreateTerminal(sessionId) {
   const terminalEnv = {
     ...process.env,
     CLAUDE_CODE_GIT_BASH_PATH: gitBashPath,
-    HOME: process.env.USERPROFILE || process.env.HOME
+    HOME: process.env.USERPROFILE || process.env.HOME,
+    USERPROFILE: process.env.USERPROFILE,
+    APPDATA: process.env.APPDATA,
+    LOCALAPPDATA: process.env.LOCALAPPDATA,
+    // Ensure same project path
+    PWD: WORKING_DIR
   };
 
   try {
@@ -148,7 +156,7 @@ function getOrCreateTerminal(sessionId) {
       name: 'xterm-color',
       cols: 80,
       rows: 30,
-      cwd: process.env.USERPROFILE || __dirname,
+      cwd: WORKING_DIR,
       env: terminalEnv
     });
 

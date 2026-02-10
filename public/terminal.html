@@ -20,6 +20,15 @@
       display: flex;
       flex-direction: column;
       overflow: hidden;
+      position: fixed;
+      width: 100%;
+      touch-action: none;
+      overscroll-behavior: none;
+    }
+
+    html {
+      overflow: hidden;
+      touch-action: none;
     }
 
     .header {
@@ -78,139 +87,54 @@
       color: #4caf50;
     }
 
-    /* Mobile input area */
+    /* Function keys */
     .mobile-input-area {
-      background: #2d2d2d;
-      border-top: 1px solid #3e3e3e;
-      padding: 10px;
-      display: none;
+      background: #1e1e1e;
+      border-top: 1px solid #2d2d2d;
+      padding: 8px 0;
+      display: block;
       flex-shrink: 0;
     }
 
-    @media (max-width: 768px) {
-      .mobile-input-area {
-        display: block;
-      }
-      .header {
-        padding: 8px 12px;
-      }
-      #terminal-container {
-        padding: 8px;
-      }
-    }
-
-    /* Arrow keys row */
-    .arrow-keys {
+    .function-keys {
       display: flex;
-      justify-content: center;
-      gap: 8px;
-      margin-bottom: 10px;
+      gap: 6px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 0 8px;
+      -webkit-overflow-scrolling: touch;
     }
 
-    .arrow-key {
-      width: 50px;
-      height: 45px;
-      background: #3e3e3e;
-      color: #fff;
-      border: 1px solid #555;
-      border-radius: 8px;
-      font-size: 18px;
+    .function-keys::-webkit-scrollbar {
+      display: none;
+    }
+
+    .fn-key {
+      flex-shrink: 0;
+      padding: 10px 12px;
+      min-width: fit-content;
+      background: #2d2d2d;
+      color: #aaa;
+      border: 1px solid #3d3d3d;
+      border-radius: 4px;
+      font-size: 11px;
       cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .arrow-key:active {
-      background: #4e4e4e;
-    }
-
-    .action-keys {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-
-    .action-key {
-      flex: 1;
-      height: 45px;
-      background: #2a5298;
-      color: #fff;
-      border: 1px solid #3a6ab8;
-      border-radius: 8px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .action-key:active {
-      background: #3a6ab8;
-    }
-
-    /* Input row */
-    .input-row {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-
-    .input-row input {
-      flex: 1;
-      padding: 12px;
-      background: #1e1e1e;
-      border: 1px solid #3e3e3e;
-      border-radius: 8px;
-      color: #fff;
-      font-size: 15px;
-      outline: none;
-    }
-
-    .input-row input:focus {
-      border-color: #4a9eff;
-    }
-
-    .send-btn {
-      padding: 12px 24px;
-      background: #4a9eff;
-      color: #fff;
-      border: none;
-      border-radius: 8px;
-      font-size: 15px;
-      font-weight: 600;
-      cursor: pointer;
+      text-align: center;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
       white-space: nowrap;
     }
 
-    .send-btn:active {
-      background: #3a8eef;
-    }
-
-    /* Bottom control keys */
-    .control-keys {
-      display: flex;
-      gap: 8px;
-    }
-
-    .control-key {
-      flex: 1;
-      padding: 12px;
-      background: #3e3e3e;
+    .fn-key:active {
+      background: #3d3d3d;
       color: #fff;
-      border: 1px solid #555;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      text-align: center;
     }
 
-    .control-key:active {
-      background: #4e4e4e;
-    }
-
-    .control-key.primary {
-      background: #4a9eff;
-      border-color: #4a9eff;
+    .fn-key.primary {
+      background: #2a5298;
+      border-color: #3a6ab8;
+      color: #fff;
     }
   </style>
 </head>
@@ -228,32 +152,18 @@
 
   <div id="terminal-container"></div>
 
-  <!-- Mobile-friendly input area -->
-  <div class="mobile-input-area" id="mobileInput">
-    <!-- Arrow keys for navigation -->
-    <div class="arrow-keys">
-      <button class="arrow-key" id="leftBtn">◀</button>
-      <button class="arrow-key" id="upBtn">▲</button>
-      <button class="arrow-key" id="downBtn">▼</button>
-      <button class="arrow-key" id="rightBtn">▶</button>
-    </div>
-
-    <!-- Action keys -->
-    <div class="action-keys">
-      <button class="action-key" id="enterBtn">⏎ Enter</button>
-      <button class="action-key" id="escBtn">Esc 取消</button>
-    </div>
-
-    <!-- Input row -->
-    <div class="input-row">
-      <input type="text" id="commandInput" placeholder="输入命令或回答..." autocomplete="off">
-      <button class="send-btn" id="sendBtn">发送 ▶</button>
-    </div>
-
-    <!-- Bottom control keys -->
-    <div class="control-keys">
-      <button class="control-key" id="ctrlCBtn">Ctrl+C</button>
-      <button class="control-key primary" id="focusBtn">📍 聚焦终端</button>
+  <!-- Function keys -->
+  <div class="mobile-input-area">
+    <div class="function-keys">
+      <button class="fn-key" onclick="sendKey('\t')">Tab</button>
+      <button class="fn-key" onclick="sendKey('\x1b[Z')">Shift+Tab</button>
+      <button class="fn-key" onclick="sendKey('\x1b')">Esc</button>
+      <button class="fn-key" onclick="sendKey('\x03')">Ctrl+C</button>
+      <button class="fn-key" onclick="sendKey('\x1b[D')">←</button>
+      <button class="fn-key" onclick="sendKey('\x1b[C')">→</button>
+      <button class="fn-key" onclick="sendKey('\x1b[A')">↑</button>
+      <button class="fn-key" onclick="sendKey('\x1b[B')">↓</button>
+      <button class="fn-key primary" onclick="sendCommand('/resume')">/resume</button>
     </div>
   </div>
 
@@ -267,7 +177,7 @@
 
     // Initialize terminal
     const terminal = new Terminal({
-      cursorBlink: true,
+      cursorBlink: false,
       fontSize: 14,
       fontFamily: 'Consolas, "Courier New", monospace',
       theme: {
@@ -287,7 +197,8 @@
     function fitTerminal() {
       const containerWidth = container.clientWidth;
       const containerHeight = container.clientHeight;
-      const inputHeight = document.getElementById('mobileInput').offsetHeight || 0;
+      const inputArea = document.querySelector('.mobile-input-area');
+      const inputHeight = inputArea ? inputArea.offsetHeight : 0;
 
       const charWidth = 8.5;
       const charHeight = 17;
@@ -314,12 +225,12 @@
     });
 
     const statusEl = document.getElementById('status');
-    const commandInput = document.getElementById('commandInput');
-    const sendBtn = document.getElementById('sendBtn');
 
     socket.on('connect', () => {
       statusEl.textContent = 'Connected';
       statusEl.classList.add('connected');
+      // Reset terminal on reconnect to fix cursor position
+      terminal.reset();
       fitTerminal();
       socket.emit('resize', terminal.cols, terminal.rows);
     });
@@ -358,64 +269,17 @@
       socket.emit('resize', size.cols, size.rows);
     });
 
-    // Send command from input
-    function sendCommand() {
-      const cmd = commandInput.value;
-      if (cmd.trim()) {
-        socket.emit('input', cmd + '\n');
-        commandInput.value = '';
-      }
+    // Send function key
+    function sendKey(key) {
+      socket.emit('input', key);
+      terminal.focus();
     }
 
-    // Event listeners
-    sendBtn.addEventListener('click', sendCommand);
-
-    commandInput.addEventListener('keypress', (e) => {
-      if (e.key === 'Enter') {
-        sendCommand();
-      }
-    });
-
-    // Arrow keys for navigation
-    document.getElementById('upBtn').addEventListener('click', () => {
-      socket.emit('input', '\x1b[A'); // Up arrow
+    // Send command
+    function sendCommand(cmd) {
+      socket.emit('input', cmd + '\n');
       terminal.focus();
-    });
-
-    document.getElementById('downBtn').addEventListener('click', () => {
-      socket.emit('input', '\x1b[B'); // Down arrow
-      terminal.focus();
-    });
-
-    document.getElementById('leftBtn').addEventListener('click', () => {
-      socket.emit('input', '\x1b[D'); // Left arrow
-      terminal.focus();
-    });
-
-    document.getElementById('rightBtn').addEventListener('click', () => {
-      socket.emit('input', '\x1b[C'); // Right arrow
-      terminal.focus();
-    });
-
-    // Action keys
-    document.getElementById('enterBtn').addEventListener('click', () => {
-      socket.emit('input', '\n');
-      terminal.focus();
-    });
-
-    document.getElementById('escBtn').addEventListener('click', () => {
-      socket.emit('input', '\x1b');
-      terminal.focus();
-    });
-
-    document.getElementById('ctrlCBtn').addEventListener('click', () => {
-      socket.emit('input', '\x03');
-      terminal.focus();
-    });
-
-    document.getElementById('focusBtn').addEventListener('click', () => {
-      terminal.focus();
-    });
+    }
 
     // Clear button
     document.getElementById('clearBtn').addEventListener('click', () => {
