@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Web Terminal</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/xterm@5.3.0/css/xterm.css" />
+  <script src="https://cdn.jsdelivr.net/npm/xterm@5.3.0/lib/xterm.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/socket.io-client@4.6.1/dist/socket.io.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #1e1e1e;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .header {
+      background: #2d2d2d;
+      padding: 10px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #3e3e3e;
+      flex-shrink: 0;
+    }
+
+    .header h1 {
+      color: #fff;
+      font-size: 18px;
+      font-weight: 500;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn {
+      padding: 6px 12px;
+      background: #3e3e3e;
+      color: #fff;
+      border: 1px solid #555;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+      transition: background 0.2s;
+    }
+
+    .btn:hover {
+      background: #4e4e4e;
+    }
+
+    .btn:active {
+      background: #5e5e5e;
+    }
+
+    #terminal-container {
+      flex: 1;
+      padding: 10px;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .status {
+      color: #888;
+      font-size: 11px;
+    }
+
+    .status.connected {
+      color: #4caf50;
+    }
+
+    /* Mobile input area */
+    .mobile-input-area {
+      background: #2d2d2d;
+      border-top: 1px solid #3e3e3e;
+      padding: 10px;
+      display: none;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 768px) {
+      .mobile-input-area {
+        display: block;
+      }
+      .header {
+        padding: 8px 12px;
+      }
+      #terminal-container {
+        padding: 8px;
+      }
+    }
+
+    /* Arrow keys row */
+    .arrow-keys {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .arrow-key {
+      width: 50px;
+      height: 45px;
+      background: #3e3e3e;
+      color: #fff;
+      border: 1px solid #555;
+      border-radius: 8px;
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .arrow-key:active {
+      background: #4e4e4e;
+    }
+
+    .action-keys {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .action-key {
+      flex: 1;
+      height: 45px;
+      background: #2a5298;
+      color: #fff;
+      border: 1px solid #3a6ab8;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .action-key:active {
+      background: #3a6ab8;
+    }
+
+    /* Input row */
+    .input-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .input-row input {
+      flex: 1;
+      padding: 12px;
+      background: #1e1e1e;
+      border: 1px solid #3e3e3e;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 15px;
+      outline: none;
+    }
+
+    .input-row input:focus {
+      border-color: #4a9eff;
+    }
+
+    .send-btn {
+      padding: 12px 24px;
+      background: #4a9eff;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .send-btn:active {
+      background: #3a8eef;
+    }
+
+    /* Bottom control keys */
+    .control-keys {
+      display: flex;
+      gap: 8px;
+    }
+
+    .control-key {
+      flex: 1;
+      padding: 12px;
+      background: #3e3e3e;
+      color: #fff;
+      border: 1px solid #555;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .control-key:active {
+      background: #4e4e4e;
+    }
+
+    .control-key.primary {
+      background: #4a9eff;
+      border-color: #4a9eff;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div style="display: flex; align-items: center; gap: 15px;">
+      <h1>Terminal</h1>
+      <span class="status" id="status">Connecting...</span>
+    </div>
+    <div class="header-actions">
+      <button class="btn" id="clearBtn">Clear</button>
+      <button class="btn" id="logoutBtn">Logout</button>
+    </div>
+  </div>
+
+  <div id="terminal-container"></div>
+
+  <!-- Mobile-friendly input area -->
+  <div class="mobile-input-area" id="mobileInput">
+    <!-- Arrow keys for navigation -->
+    <div class="arrow-keys">
+      <button class="arrow-key" id="leftBtn">◀</button>
+      <button class="arrow-key" id="upBtn">▲</button>
+      <button class="arrow-key" id="downBtn">▼</button>
+      <button class="arrow-key" id="rightBtn">▶</button>
+    </div>
+
+    <!-- Action keys -->
+    <div class="action-keys">
+      <button class="action-key" id="enterBtn">⏎ Enter</button>
+      <button class="action-key" id="escBtn">Esc 取消</button>
+    </div>
+
+    <!-- Input row -->
+    <div class="input-row">
+      <input type="text" id="commandInput" placeholder="输入命令或回答..." autocomplete="off">
+      <button class="send-btn" id="sendBtn">发送 ▶</button>
+    </div>
+
+    <!-- Bottom control keys -->
+    <div class="control-keys">
+      <button class="control-key" id="ctrlCBtn">Ctrl+C</button>
+      <button class="control-key primary" id="focusBtn">📍 聚焦终端</button>
+    </div>
+  </div>
+
+  <script>
+    // Get or create session ID
+    let sessionId = localStorage.getItem('terminalSessionId');
+    if (!sessionId) {
+      sessionId = 'session-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9);
+      localStorage.setItem('terminalSessionId', sessionId);
+    }
+
+    // Initialize terminal
+    const terminal = new Terminal({
+      cursorBlink: true,
+      fontSize: 14,
+      fontFamily: 'Consolas, "Courier New", monospace',
+      theme: {
+        background: '#1e1e1e',
+        foreground: '#d4d4d4',
+        cursor: '#d4d4d4',
+        selection: '#264f78'
+      },
+      cols: 80,
+      rows: 30
+    });
+
+    const container = document.getElementById('terminal-container');
+    terminal.open(container);
+
+    // Fit terminal to container
+    function fitTerminal() {
+      const containerWidth = container.clientWidth;
+      const containerHeight = container.clientHeight;
+      const inputHeight = document.getElementById('mobileInput').offsetHeight || 0;
+
+      const charWidth = 8.5;
+      const charHeight = 17;
+
+      const cols = Math.floor(containerWidth / charWidth);
+      const rows = Math.floor((containerHeight - inputHeight) / charHeight);
+
+      terminal.resize(Math.max(40, cols), Math.max(10, rows));
+    }
+
+    fitTerminal();
+    window.addEventListener('resize', fitTerminal);
+    setTimeout(fitTerminal, 100);
+
+    // Connect to server
+    const socket = io({
+      auth: {
+        sessionID: sessionId
+      },
+      reconnection: true,
+      reconnectionDelay: 1000,
+      reconnectionAttempts: Infinity,
+      transports: ['websocket', 'polling']
+    });
+
+    const statusEl = document.getElementById('status');
+    const commandInput = document.getElementById('commandInput');
+    const sendBtn = document.getElementById('sendBtn');
+
+    socket.on('connect', () => {
+      statusEl.textContent = 'Connected';
+      statusEl.classList.add('connected');
+      fitTerminal();
+      socket.emit('resize', terminal.cols, terminal.rows);
+    });
+
+    socket.on('disconnect', (reason) => {
+      statusEl.textContent = 'Disconnected';
+      statusEl.classList.remove('connected');
+    });
+
+    socket.on('reconnect', () => {
+      statusEl.textContent = 'Connected';
+      statusEl.classList.add('connected');
+    });
+
+    socket.on('connect_error', (error) => {
+      statusEl.textContent = 'Error';
+      if (error.message === 'unauthorized') {
+        terminal.write('\r\n\x1b[31mAuthentication failed. Please login again.\x1b[0m\r\n');
+        setTimeout(() => {
+          window.location.href = '/';
+        }, 2000);
+      }
+    });
+
+    socket.on('output', (data) => {
+      terminal.write(data);
+    });
+
+    // Send input to server
+    terminal.onData((data) => {
+      socket.emit('input', data);
+    });
+
+    // Handle resize
+    terminal.onResize((size) => {
+      socket.emit('resize', size.cols, size.rows);
+    });
+
+    // Send command from input
+    function sendCommand() {
+      const cmd = commandInput.value;
+      if (cmd.trim()) {
+        socket.emit('input', cmd + '\n');
+        commandInput.value = '';
+      }
+    }
+
+    // Event listeners
+    sendBtn.addEventListener('click', sendCommand);
+
+    commandInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        sendCommand();
+      }
+    });
+
+    // Arrow keys for navigation
+    document.getElementById('upBtn').addEventListener('click', () => {
+      socket.emit('input', '\x1b[A'); // Up arrow
+      terminal.focus();
+    });
+
+    document.getElementById('downBtn').addEventListener('click', () => {
+      socket.emit('input', '\x1b[B'); // Down arrow
+      terminal.focus();
+    });
+
+    document.getElementById('leftBtn').addEventListener('click', () => {
+      socket.emit('input', '\x1b[D'); // Left arrow
+      terminal.focus();
+    });
+
+    document.getElementById('rightBtn').addEventListener('click', () => {
+      socket.emit('input', '\x1b[C'); // Right arrow
+      terminal.focus();
+    });
+
+    // Action keys
+    document.getElementById('enterBtn').addEventListener('click', () => {
+      socket.emit('input', '\n');
+      terminal.focus();
+    });
+
+    document.getElementById('escBtn').addEventListener('click', () => {
+      socket.emit('input', '\x1b');
+      terminal.focus();
+    });
+
+    document.getElementById('ctrlCBtn').addEventListener('click', () => {
+      socket.emit('input', '\x03');
+      terminal.focus();
+    });
+
+    document.getElementById('focusBtn').addEventListener('click', () => {
+      terminal.focus();
+    });
+
+    // Clear button
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      terminal.clear();
+    });
+
+    // Logout button
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      if (confirm('Are you sure you want to logout?')) {
+        await fetch('/api/logout', { method: 'POST' });
+        localStorage.removeItem('terminalSessionId');
+        window.location.href = '/';
+      }
+    });
+
+    // Focus terminal on click
+    container.addEventListener('click', () => {
+      terminal.focus();
+    });
+
+    terminal.focus();
+  </script>
+</body>
+</html>
