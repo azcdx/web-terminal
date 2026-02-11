@@ -2,3 +2,9 @@ node_modules/
 .terminal-sessions/
 *.log
 .DS_Store
+
+# Cloudflare Tunnel configuration
+*.cf-cert
+*.cf-key
+cloudflared.exe
+.cloudflared/
